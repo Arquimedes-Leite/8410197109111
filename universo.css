@@ -1,0 +1,209 @@
+/* ===== Universo — estilo compartilhado (árvore + galhos) =====
+   Mesma paleta e fontes da carta original. */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --gold: #f5c842;
+  --gold-light: #ffe98a;
+  --rose: #ff6b9d;
+  --rose-light: #ffaed0;
+  --purple: #9b59b6;
+  --deep: #0a0015;
+  --deep2: #10002b;
+}
+
+body {
+  background: var(--deep);
+  color: white;
+  font-family: 'Quicksand', sans-serif;
+  min-height: 100vh;
+}
+
+#stars-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shooting-star {
+  position: fixed;
+  width: 3px;
+  height: 3px;
+  background: white;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+.shooting-star::after {
+  content: '';
+  position: absolute;
+  top: 50%; right: 3px;
+  width: 80px; height: 1px;
+  background: linear-gradient(to left, white, transparent);
+  transform: translateY(-50%);
+}
+
+/* ===== Página da árvore ===== */
+.topo {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 5;
+  text-align: center;
+  padding: 22px 20px 56px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--deep) 35%, transparent);
+}
+.topo h1 {
+  font-family: 'Sacramento', cursive;
+  font-weight: 400;
+  font-size: clamp(2.8rem, 9vw, 4.6rem);
+  line-height: 1;
+  text-shadow: 0 0 40px rgba(245,200,66,0.6), 0 0 80px rgba(245,200,66,0.3);
+}
+.topo p {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(1rem, 2.6vw, 1.25rem);
+  color: var(--rose-light);
+  margin-top: 6px;
+}
+
+.palco {
+  position: relative;
+  z-index: 2;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245,200,66,0.3) transparent;
+}
+.palco svg { display: block; }
+
+.no { cursor: pointer; outline: none; }
+.no .halo {
+  fill: rgba(245,200,66,0.14);
+  stroke: rgba(245,200,66,0.35);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.35s ease, fill 0.35s ease;
+}
+.no .miolo { fill: var(--gold-light); }
+.no .titulo {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 18px;
+  fill: rgba(255,255,255,0.88);
+  transition: fill 0.3s ease;
+}
+.no .data {
+  font-family: 'Quicksand', sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 1.5px;
+  fill: var(--gold);
+  opacity: 0.75;
+}
+.no:hover .halo,
+.no:focus-visible .halo { transform: scale(1.6); fill: rgba(255,107,157,0.18); }
+.no:hover .titulo,
+.no:focus-visible .titulo { fill: var(--gold-light); }
+.no:focus-visible .halo { stroke: #fff; stroke-width: 2; }
+
+.no.raiz .miolo { fill: #fff; }
+.no.raiz .titulo {
+  font-family: 'Sacramento', cursive;
+  font-style: normal;
+  font-size: 32px;
+  fill: var(--gold-light);
+}
+
+.vazio {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.3rem;
+  color: var(--rose-light);
+}
+
+/* ===== Página de um galho (lembrança) ===== */
+.memoria {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 36px 20px 100px;
+}
+
+.voltar {
+  display: inline-block;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-decoration: none;
+  opacity: 0.8;
+  padding: 8px 0;
+  transition: opacity 0.3s ease;
+}
+.voltar:hover, .voltar:focus-visible { opacity: 1; color: var(--gold-light); }
+
+.memoria-titulo {
+  font-family: 'Sacramento', cursive;
+  font-weight: 400;
+  font-size: clamp(3rem, 10vw, 5.5rem);
+  line-height: 1.1;
+  margin-top: 56px;
+  text-align: center;
+  text-shadow: 0 0 40px rgba(245,200,66,0.6), 0 0 80px rgba(245,200,66,0.3);
+}
+.memoria-data {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(1rem, 3vw, 1.4rem);
+  color: var(--rose-light);
+  text-align: center;
+  margin: 12px 0 44px;
+}
+
+.carta {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(245,200,66,0.2);
+  border-radius: 20px;
+  padding: 50px 44px;
+  backdrop-filter: blur(10px);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.05rem, 2.5vw, 1.25rem);
+  line-height: 2;
+  font-weight: 300;
+  color: rgba(255,255,255,0.88);
+}
+.carta p + p { margin-top: 1.2em; }
+.carta em { color: var(--rose-light); font-style: italic; }
+.carta strong { color: var(--gold-light); font-weight: 400; }
+
+.memoria img {
+  display: block;
+  max-width: 100%;
+  border-radius: 16px;
+  margin: 32px auto 0;
+  border: 1px solid rgba(255,107,157,0.2);
+}
+
+.assinatura {
+  font-family: 'Sacramento', cursive;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  color: var(--rose-light);
+  margin-top: 36px;
+  text-align: right;
+}
+
+@media (max-width: 520px) {
+  .carta { padding: 36px 26px; }
+}

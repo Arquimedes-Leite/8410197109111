@@ -422,6 +422,27 @@
     max-width: 500px;
   }
 
+  .btn-universo {
+    margin-top: 44px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 0.9rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--gold-light);
+    padding: 16px 40px;
+    border-radius: 60px;
+    border: 1px solid rgba(245,200,66,0.5);
+    opacity: 0;
+    animation: fadeIn 1.2s ease forwards 2.5s;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .btn-universo:hover,
+  .btn-universo:focus-visible {
+    background: rgba(245,200,66,0.12);
+    box-shadow: 0 0 30px rgba(245,200,66,0.3);
+  }
+
   #confetti-canvas {
     position: fixed;
     inset: 0;
@@ -483,6 +504,7 @@
   <div class="success-heart">✨</div>
   <div class="success-title">Obrigado, por esperar tanto tempo. </div>
   <p class="success-sub">Bestofriendo — Tu me Cativas✨<br><br>Com todo o meu coração, Prometo amá-la, Bella.</p>
+  <a class="btn-universo" href="arvore/">✦ continuar a história ✦</a>
 </div>
 
 <!-- SECTION 1: INTRO -->

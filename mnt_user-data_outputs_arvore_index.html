@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universo ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Sacramento&family=Quicksand:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/universo.css">
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<header class="topo">
+  <h1>Universo</h1>
+  <p>cada lembrança nasce de um galho</p>
+</header>
+
+<main class="palco" id="palco">
+  <svg id="arvore" role="group" aria-label="Árvore de lembranças"></svg>
+</main>
+
+<noscript><p class="vazio">Para ver a árvore, ative o JavaScript do navegador.</p></noscript>
+
+<script src="../assets/estrelas.js"></script>
+<script src="../galhos.js"></script>
+<script>
+(function () {
+  // Medidas do desenho (em pixels)
+  var COL = 200;      // distância horizontal entre galhos irmãos
+  var ROW = 190;      // altura de cada nível
+  var LEFT = 90, RIGHT = 190, TOP = 200, BOTTOM = 150;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var palco = document.getElementById('palco');
+  var svg = document.getElementById('arvore');
+  var reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function el(tag, attrs, pai) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (pai) pai.appendChild(e);
+    return e;
+  }
+
+  // ---- 1. Monta a estrutura da árvore a partir de galhos.js ----
+  function montar() {
+    var lista = window.GALHOS || [];
+    var porId = {};
+    var raiz = null;
+
+    lista.forEach(function (d) { porId[d.id] = Object.assign({ filhos: [] }, d); });
+    lista.forEach(function (d) { if (!d.pai && !raiz) raiz = porId[d.id]; });
+    if (!raiz) return null;
+
+    var visto = {};
+    lista.forEach(function (d) {
+      var n = porId[d.id];
+      if (n === raiz || visto[d.id]) return;
+      visto[d.id] = true;
+      var pai = porId[n.pai];
+      if (!pai || pai === n) pai = raiz;   // pai não encontrado: nasce da raiz
+      pai.filhos.push(n);
+    });
+    return raiz;
+  }
+
+  // ---- 2. Quebra o título em até 3 linhas ----
+  function quebrar(txt, max) {
+    var linhas = [], atual = '';
+    String(txt).split(/\s+/).forEach(function (w) {
+      if (atual && (atual + ' ' + w).length > max) { linhas.push(atual); atual = w; }
+      else atual = atual ? atual + ' ' + w : w;
+    });
+    if (atual) linhas.push(atual);
+    if (linhas.length > 3) { linhas.length = 3; linhas[2] = linhas[2].slice(0, max - 1) + '…'; }
+    return linhas;
+  }
+
+  // ---- 3. Desenha ----
+  function desenhar(raiz, animar) {
+    var folhas = 0, prof = 0, todos = [];
+
+    (function medir(n, d) {
+      n.prof = d; prof = Math.max(prof, d); todos.push(n);
+      if (!n.filhos.length) { n.i = folhas++; return; }
+      n.filhos.forEach(function (f) { medir(f, d + 1); });
+    })(raiz, 0);
+
+    var span = Math.max(0, folhas - 1) * COL;
+    var W = Math.max(window.innerWidth, LEFT + span + RIGHT);
+    var H = Math.max(window.innerHeight, TOP + prof * ROW + BOTTOM);
+    var x0 = LEFT + (W - (LEFT + span + RIGHT)) / 2;
+    var rootY = H - BOTTOM;
+
+    (function pos(n) {
+      n.y = rootY - n.prof * ROW;
+      if (!n.filhos.length) { n.x = x0 + n.i * COL; return; }
+      n.filhos.forEach(pos);
+      n.x = (n.filhos[0].x + n.filhos[n.filhos.length - 1].x) / 2;
+    })(raiz);
+
+    svg.innerHTML = '';
+    svg.setAttribute('width', W);
+    svg.setAttribute('height', H);
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    // Gradientes e brilho (em coordenadas absolutas, para funcionar em linhas retas)
+    var defs = el('defs', {}, svg);
+    var gG = el('linearGradient', { id: 'gradGalho', gradientUnits: 'userSpaceOnUse',
+      x1: 0, y1: rootY, x2: 0, y2: rootY - Math.max(1, prof) * ROW }, defs);
+    el('stop', { offset: '0', 'stop-color': '#f5c842' }, gG);
+    el('stop', { offset: '1', 'stop-color': '#ffaed0' }, gG);
+    var gR = el('linearGradient', { id: 'gradRaiz', gradientUnits: 'userSpaceOnUse',
+      x1: 0, y1: rootY, x2: 0, y2: H }, defs);
+    el('stop', { offset: '0', 'stop-color': '#f5c842', 'stop-opacity': '0.55' }, gR);
+    el('stop', { offset: '1', 'stop-color': '#f5c842', 'stop-opacity': '0' }, gR);
+    var f = el('filter', { id: 'brilho', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs);
+    el('feGaussianBlur', { stdDeviation: '3', result: 'b' }, f);
+    var m = el('feMerge', {}, f);
+    el('feMergeNode', { 'in': 'b' }, m);
+    el('feMergeNode', { 'in': 'SourceGraphic' }, m);
+
+    // Raízes (abaixo do primeiro ponto)
+    var gRaizes = el('g', { fill: 'none', 'stroke-linecap': 'round' }, svg);
+    [[-95, 1.4], [-40, 2], [0, 2.6], [40, 2], [95, 1.4]].forEach(function (r) {
+      el('path', {
+        d: 'M ' + raiz.x + ' ' + rootY + ' C ' + raiz.x + ' ' + (rootY + 55) + ' ' +
+           (raiz.x + r[0] * 0.6) + ' ' + (rootY + 80) + ' ' + (raiz.x + r[0]) + ' ' + H,
+        stroke: 'url(#gradRaiz)', 'stroke-width': r[1]
+      }, gRaizes);
+    });
+
+    // Galhos (curvas do pai até o filho)
+    var gLig = el('g', { fill: 'none', 'stroke-linecap': 'round', filter: 'url(#brilho)' }, svg);
+    todos.forEach(function (n) {
+      n.filhos.forEach(function (c) {
+        var meio = ROW * 0.5;
+        var p = el('path', {
+          d: 'M ' + n.x + ' ' + n.y + ' C ' + n.x + ' ' + (n.y - meio) + ' ' +
+             c.x + ' ' + (c.y + meio) + ' ' + c.x + ' ' + c.y,
+          stroke: 'url(#gradGalho)',
+          'stroke-width': Math.max(1.2, 4.5 - c.prof * 1.1)
+        }, gLig);
+        if (animar && p.animate) {
+          var len = p.getTotalLength();
+          p.style.strokeDasharray = len;
+          p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+            { duration: 900, delay: (c.prof - 1) * 650, easing: 'ease-out', fill: 'backwards' });
+        }
+      });
+    });
+
+    // Pontos (estrelas) com título e data
+    var gNos = el('g', {}, svg);
+    todos.forEach(function (n) {
+      var ehRaiz = n === raiz;
+      var a = el('a', {
+        href: '../' + (n.url || ''),
+        'class': 'no' + (ehRaiz ? ' raiz' : ''),
+        'aria-label': n.titulo + (n.data ? ', ' + n.data : '')
+      }, gNos);
+      el('circle', { cx: n.x, cy: n.y, r: ehRaiz ? 20 : 15, 'class': 'halo' }, a);
+      el('circle', { cx: n.x, cy: n.y, r: ehRaiz ? 8 : 5.5, 'class': 'miolo' }, a);
+
+      var lh = ehRaiz ? 32 : 19;
+      var linhas = quebrar(n.titulo || '', 20);
+      var total = (linhas.length + (n.data ? 1 : 0)) * lh;
+      var base = n.y - total / 2 + lh * 0.75;
+      var tx = n.x + (ehRaiz ? 32 : 24);
+
+      var t = el('text', { x: tx, y: base, 'class': 'titulo' }, a);
+      linhas.forEach(function (l, i) {
+        var ts = el('tspan', { x: tx, y: base + i * lh }, t);
+        ts.textContent = l;
+      });
+      if (n.data) {
+        var d = el('text', { x: tx, y: base + linhas.length * lh, 'class': 'data' }, a);
+        d.textContent = n.data;
+      }
+
+      if (animar && n.prof > 0 && a.animate) {
+        a.animate([{ opacity: 0 }, { opacity: 1 }],
+          { duration: 700, delay: (n.prof - 1) * 650 + 600, fill: 'backwards' });
+      }
+    });
+
+    return raiz;
+  }
+
+  function iniciar() {
+    var raiz = montar();
+    if (!raiz) {
+      palco.outerHTML = '<p class="vazio">Ainda não há galhos. Adicione o primeiro em galhos.js.</p>';
+      return;
+    }
+    desenhar(raiz, !reduz);
+
+    // Começa olhando para a raiz (embaixo) — os galhos crescem para cima
+    palco.scrollLeft = Math.max(0, raiz.x - palco.clientWidth / 2);
+    window.scrollTo(0, document.documentElement.scrollHeight);
+
+    // Redesenha se a largura da janela mudar
+    var larg = window.innerWidth, tmr;
+    window.addEventListener('resize', function () {
+      clearTimeout(tmr);
+      tmr = setTimeout(function () {
+        if (window.innerWidth === larg) return;
+        larg = window.innerWidth;
+        desenhar(raiz, false);
+      }, 150);
+    });
+  }
+
+  iniciar();
+})();
+</script>
+</body>
+</html>
