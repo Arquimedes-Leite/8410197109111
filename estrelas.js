@@ -1,5 +1,8 @@
-// Céu de estrelas + estrelas cadentes (igual ao da carta original)
+// Céu com poucas estrelas + estrelas cadentes raras.
+// Para mais ou menos estrelas, mude o número abaixo.
 (function () {
+  var TOTAL = 60;
+
   var canvas = document.getElementById('stars-canvas');
   if (!canvas) return;
   var ctx = canvas.getContext('2d');
@@ -12,7 +15,7 @@
       var a = 0.3 + 0.7 * Math.abs(Math.sin(t * s.speed + s.phase));
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,' + a + ')';
+      ctx.fillStyle = 'rgba(205,225,255,' + a + ')';
       ctx.fill();
     });
     if (!reduz) requestAnimationFrame(desenhar);
@@ -21,11 +24,11 @@
   function ajustar() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    estrelas = Array.from({ length: 220 }, function () {
+    estrelas = Array.from({ length: TOTAL }, function () {
       return {
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
-        r: Math.random() * 1.4 + 0.2,
+        r: Math.random() * 1.3 + 0.3,
         speed: Math.random() * 0.008 + 0.002,
         phase: Math.random() * Math.PI * 2
       };
@@ -50,7 +53,7 @@
   ajustar();
   if (!reduz) {
     requestAnimationFrame(desenhar);
-    setInterval(estrelaCadente, 3500);
+    setInterval(estrelaCadente, 9000);
   }
   window.addEventListener('resize', ajustar);
 })();
