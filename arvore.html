@@ -20,21 +20,52 @@
   <svg id="arvore" role="group" aria-label="Árvore de lembranças"></svg>
 </main>
 
+<div class="ampliada" id="ampliada" role="dialog" aria-modal="true" aria-label="Foto ampliada" tabindex="-1" hidden>
+  <figure>
+    <img id="ampliada-img" alt="">
+    <figcaption id="ampliada-legenda"></figcaption>
+  </figure>
+</div>
+
 <noscript><p class="vazio">Para ver a árvore, ative o JavaScript do navegador.</p></noscript>
 
-<script src="estrelas.js"></script>
 <script src="galhos.js"></script>
+<script src="estrelas.js"></script>
 <script>
 (function () {
   // Medidas do desenho (em pixels)
-  var COL = 200;      // distância horizontal entre galhos irmãos
+  var COL = 220;      // distância horizontal entre galhos irmãos
   var ROW = 190;      // altura de cada nível
-  var LEFT = 90, RIGHT = 190, TOP = 200, BOTTOM = 150;
+  var LEFT = 90, RIGHT = 210, TOP = 200, BOTTOM = 150;
 
   var NS = 'http://www.w3.org/2000/svg';
   var palco = document.getElementById('palco');
   var svg = document.getElementById('arvore');
   var reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- Foto ampliada ----
+  var amp = document.getElementById('ampliada');
+  var ampImg = document.getElementById('ampliada-img');
+  var ampLeg = document.getElementById('ampliada-legenda');
+  var origemFoco = null;
+
+  function ampliar(n, origem) {
+    ampImg.src = n.foto;
+    ampImg.alt = n.titulo || 'Foto';
+    ampLeg.textContent = [n.titulo, n.data].filter(Boolean).join(', ');
+    amp.hidden = false;
+    origemFoco = origem;
+    amp.focus();
+  }
+  function fechar() {
+    amp.hidden = true;
+    ampImg.removeAttribute('src');
+    if (origemFoco && origemFoco.focus) origemFoco.focus();
+  }
+  amp.addEventListener('click', fechar);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !amp.hidden) fechar();
+  });
 
   function el(tag, attrs, pai) {
     var e = document.createElementNS(NS, tag);
@@ -109,8 +140,8 @@
     var defs = el('defs', {}, svg);
     var gG = el('linearGradient', { id: 'gradGalho', gradientUnits: 'userSpaceOnUse',
       x1: 0, y1: rootY, x2: 0, y2: rootY - Math.max(1, prof) * ROW }, defs);
-    el('stop', { offset: '0', 'stop-color': '#f5c842' }, gG);
-    el('stop', { offset: '1', 'stop-color': '#ffaed0' }, gG);
+    el('stop', { offset: '0', 'stop-color': '#f5d86a' }, gG);
+    el('stop', { offset: '1', 'stop-color': '#cfe0f3' }, gG);
     var gR = el('linearGradient', { id: 'gradRaiz', gradientUnits: 'userSpaceOnUse',
       x1: 0, y1: rootY, x2: 0, y2: H }, defs);
     el('stop', { offset: '0', 'stop-color': '#f5c842', 'stop-opacity': '0.55' }, gR);
@@ -151,29 +182,54 @@
       });
     });
 
-    // Pontos (estrelas) com título e data
+    // Pontos (estrelas ou fotos) com título e data
+    var idFoto = 0;
     var gNos = el('g', {}, svg);
     todos.forEach(function (n) {
       var ehRaiz = n === raiz;
-      var a = el('a', {
-        href: (n.url || ''),
-        'class': 'no' + (ehRaiz ? ' raiz' : ''),
-        'aria-label': n.titulo + (n.data ? ', ' + n.data : '')
+      var temPagina = !!n.url;
+      var fotoSolta = !temPagina && !!n.foto;
+      var clicavel = temPagina || fotoSolta;
+      var a = el(clicavel ? 'a' : 'g', {
+        'class': 'no' + (ehRaiz ? ' raiz' : '') + (clicavel ? '' : ' sem-link'),
+        'aria-label': (n.titulo || 'Foto') + (n.data ? ', ' + n.data : '')
       }, gNos);
-      el('circle', { cx: n.x, cy: n.y, r: ehRaiz ? 20 : 15, 'class': 'halo' }, a);
-      el('circle', { cx: n.x, cy: n.y, r: ehRaiz ? 8 : 5.5, 'class': 'miolo' }, a);
+      if (temPagina) a.setAttribute('href', n.url);
+      if (fotoSolta) {
+        a.setAttribute('href', '#');
+        a.setAttribute('role', 'button');
+        a.addEventListener('click', function (e) { e.preventDefault(); ampliar(n, a); });
+      }
+      var R = 0;   // raio da foto (0 = sem foto, usa a estrela)
+      if (n.foto) {
+        R = ehRaiz ? 34 : 26;
+        a.setAttribute('class', a.getAttribute('class') + ' com-foto');
+        var cp = el('clipPath', { id: 'foto-' + (idFoto++) }, defs);
+        el('circle', { cx: n.x, cy: n.y, r: R }, cp);
+        el('circle', { cx: n.x, cy: n.y, r: R + 6, 'class': 'halo' }, a);
+        el('image', {
+          href: n.foto, x: n.x - R, y: n.y - R, width: R * 2, height: R * 2,
+          'clip-path': 'url(#foto-' + (idFoto - 1) + ')', preserveAspectRatio: 'xMidYMid slice'
+        }, a);
+        el('circle', { cx: n.x, cy: n.y, r: R, 'class': 'anel' }, a);
+      } else {
+        el('circle', { cx: n.x, cy: n.y, r: ehRaiz ? 20 : 15, 'class': 'halo' }, a);
+        el('circle', { cx: n.x, cy: n.y, r: ehRaiz ? 8 : 5.5, 'class': 'miolo' }, a);
+      }
 
       var lh = ehRaiz ? 32 : 19;
       var linhas = quebrar(n.titulo || '', 20);
       var total = (linhas.length + (n.data ? 1 : 0)) * lh;
       var base = n.y - total / 2 + lh * 0.75;
-      var tx = n.x + (ehRaiz ? 32 : 24);
+      var tx = n.x + (R ? R + 16 : (ehRaiz ? 32 : 24));
 
-      var t = el('text', { x: tx, y: base, 'class': 'titulo' }, a);
-      linhas.forEach(function (l, i) {
-        var ts = el('tspan', { x: tx, y: base + i * lh }, t);
-        ts.textContent = l;
-      });
+      if (linhas.length) {
+        var t = el('text', { x: tx, y: base, 'class': 'titulo' }, a);
+        linhas.forEach(function (l, i) {
+          var ts = el('tspan', { x: tx, y: base + i * lh }, t);
+          ts.textContent = l;
+        });
+      }
       if (n.data) {
         var d = el('text', { x: tx, y: base + linhas.length * lh, 'class': 'data' }, a);
         d.textContent = n.data;
