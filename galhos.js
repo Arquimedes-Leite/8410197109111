@@ -21,9 +21,8 @@ window.GALHOS = [
   { id: "principio", pai: null,        titulo: "Princípio",        data: "" },
   { id: "carta",     pai: "principio", titulo: "Para Bella",       data: "a carta",          url: "index.html" },
   { id: "exemplo",   pai: "carta",     titulo: "Galho de exemplo", data: "troque pela data", url: "galho-exemplo.html" }
-
+];
   // Exemplos (tire as barras // do começo para usar):
   // { id: "f1", pai: "carta",   titulo: "Uma foto solta", data: "abril", foto: "foto-1.jpg" },
   // { id: "f2", pai: "exemplo", foto: "foto-2.jpg" },
   // { id: "l2", pai: "exemplo", titulo: "Outra lembrança", data: "maio", url: "galho-outra.html", foto: "foto-3.jpg" }
-];
